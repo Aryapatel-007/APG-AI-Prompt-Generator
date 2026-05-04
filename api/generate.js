@@ -28,18 +28,28 @@ module.exports = async (req, res) => {
     return res.status(500).json({ error: 'Server misconfiguration: API key is missing.' });
   }
 
-  const API_URL = 'https://api.mistral.ai/v1/chat/completions';
+ const API_URL = 'https://api.mistral.ai/v1/chat/completions';
   const MODEL_NAME = 'open-mistral-7b'; // This corresponds to Mistral-7B-Instruct-v0.2
 
-  // Mistral uses a payload structure similar to OpenAI's
+  // --- ADD THIS NEW BLOCK ---
+  const strictJsonRules = `
+  CRITICAL OUTPUT INSTRUCTIONS:
+  You must respond with raw, valid JSON only. 
+  Do NOT wrap your response in markdown code blocks. 
+  Do NOT include the word "json" or any backticks (\`\`\`). 
+  Your output must begin exactly with '[' and end exactly with ']'. Any conversational text or formatting will break the system.`;
+
+  const finalSystemInstruction = (systemInstruction || "You are a helpful assistant.") + "\n\n" + strictJsonRules;
+  // --------------------------
+
+  // Update your payload to use the new finalSystemInstruction
   const payload = {
     model: MODEL_NAME,
     messages: [
-      { role: 'system', content: systemInstruction || "You are a helpful assistant." },
+      { role: 'system', content: finalSystemInstruction }, // <--- Changed here
       { role: 'user', content: prompt }
     ]
   };
-
   try {
     const mistralResponse = await fetch(API_URL, {
       method: 'POST',
